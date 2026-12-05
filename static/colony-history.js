@@ -21,12 +21,13 @@ function _renderColonyHistoryChart(el, series, payload) {
   const last = Math.floor((end - 1) / step) * step;
   const count = 1 + (last - first) / step;
   const max = Math.max(1, ...series.flatMap(s => s.points.map(([, value]) => value)));
-  const x = at => count === 1 ? 346 : 60 + (at - first) / (last - first) * 572;
+  const left = 72, right = 632, width = 640;
+  const x = at => count === 1 ? (left + right) / 2 : left + (at - first) / (last - first) * (right - left);
   const y = value => 155 - (value / max) * 136;
   const date = at => (step < 86400 ? _colonyHistoryHour : _colonyHistoryDay).format(at * 1000);
 
   const grid = [0, max / 2, max].map(value =>
-    `<path class="colony-history-grid" d="M60 ${y(value)}H632"/><text x="53" y="${y(value) + 4}" text-anchor="end">${_colonyHistoryCompact.format(value)}</text>`).join('');
+    `<path class="colony-history-grid" d="M${left} ${y(value)}H${right}"/><text x="${left - 7}" y="${y(value) + 4}" text-anchor="end">${_colonyHistoryCompact.format(value)}</text>`).join('');
   const marks = series.map(s => {
     let path = '', prior = -Infinity;
     const dots = [];
@@ -44,7 +45,7 @@ function _renderColonyHistoryChart(el, series, payload) {
       <span>Units per ${bucketName}</span>
       ${series.map(s => `<span class="colony-history-key is-${s.kind}">${_colonyHistoryLabels[s.kind]}</span>`).join('')}
     </div>
-    <svg viewBox="0 0 640 164" aria-hidden="true">${grid}${marks}<path class="colony-history-cursor" d=""/></svg>
+    <svg viewBox="0 0 ${width} 164" aria-hidden="true">${grid}${marks}<path class="colony-history-cursor" d=""/></svg>
     <div class="colony-history-dates"><span>${date(first)}</span>${first !== last ? `<span>${date(last)}</span>` : ''}</div>
     <div class="colony-history-inspect">
       <label>Inspect a period <input type="range" min="0" max="${count - 1}" step="1" value="${count - 1}" ${count === 1 ? 'disabled' : ''}></label>
@@ -69,8 +70,8 @@ function _renderColonyHistoryChart(el, series, payload) {
   svg.addEventListener('pointermove', event => {
     if (event.pointerType === 'touch' || count < 2) return;
     const bounds = svg.getBoundingClientRect();
-    const plotX = (event.clientX - bounds.left) * 640 / bounds.width;
-    const index = Math.max(0, Math.min(count - 1, Math.round((plotX - 60) / 572 * (count - 1))));
+    const plotX = (event.clientX - bounds.left) * width / bounds.width;
+    const index = Math.max(0, Math.min(count - 1, Math.round((plotX - left) / (right - left) * (count - 1))));
     select.value = index;
     show(index);
   });

@@ -475,6 +475,7 @@
   box-sizing: border-box;
   width: min(720px, calc(100vw - 24px));
   max-height: min(88vh, 860px);
+  margin: auto;
   padding: 20px;
   border: 1px solid #35445c;
   border-radius: 12px;
@@ -543,7 +544,7 @@
 .colony-history-series path { stroke: currentColor; stroke-width: 2; }
 .colony-history-series circle { fill: currentColor; }
 .colony-history-series.is-capacity path, .colony-history-series.is-program_average path { stroke-dasharray: 4 4; }
-.colony-history-dates { padding: 0 1.25% 0 9.375%; }
+.colony-history-dates { padding: 0 1.25% 0 11.25%; }
 .colony-history-inspect { justify-content: flex-start; margin-top: 9px; }
 .colony-history-inspect label { display: inline-flex; align-items: center; gap: 6px; }
 .colony-history-inspect input { max-width: 105px; accent-color: #76c9ff; }
