@@ -944,6 +944,7 @@ def make_scheduler():
     from app.industry.jobs import log_all_manufacturing_completions
     from app.jobs import run_job
     from app.usage import prune_usage
+    from app.colony_history import prune_colony_history
     sched = AsyncIOScheduler()
 
     # The scheduler starts in EVERY replica, so each job would otherwise fire once per pod. The
@@ -959,6 +960,8 @@ def make_scheduler():
                   "cron", hour=3, id="yield_aggregate")
     sched.add_job(_leased("usage_prune", prune_usage),
                   "cron", hour=3, minute=30, id="usage_prune")
+    sched.add_job(_leased("colony_history_prune", prune_colony_history),
+                  "cron", hour=3, minute=40, id="colony_history_prune")
     # Forward-only reaction turnover/net-profit ledger — logs jobs that finished since the last tick.
     sched.add_job(_leased("reaction_completions", log_all_reaction_completions),
                   "interval", minutes=15, id="reaction_completions")

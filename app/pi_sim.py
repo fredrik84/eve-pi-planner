@@ -42,20 +42,24 @@ def extractor_program_total(qty_per_cycle: float, cycle_time_s: float, num_cycle
     qty_per_cycle**0.7; the program total is the floored sum. Validated against in-game program
     totals to the unit. IMPORTANT: qty_per_cycle/cycle_time UNDER-counts real extraction by ~16-20%
     — the true rate is this total / program runtime (what the game shows as units/hour)."""
-    if qty_per_cycle <= 0 or cycle_time_s <= 0 or num_cycles <= 0:
-        return 0.0
+    return sum(extractor_cycle_yields(qty_per_cycle, cycle_time_s, num_cycles), 0.0)
+
+
+def extractor_cycle_yields(qty_per_cycle: float, cycle_time_s: float, num_cycles: int,
+                           first_cycle: int = 0):
+    """Program yields in order, optionally starting partway through the program."""
+    if qty_per_cycle <= 0 or cycle_time_s <= 0:
+        return
     decay_factor, noise_factor = 0.012, 0.8
     bar_width = cycle_time_s / 900.0
     phase = pow(qty_per_cycle, 0.7)
-    total = 0.0
-    for cycle in range(num_cycles):
+    for cycle in range(first_cycle, num_cycles):
         t = (cycle + 0.5) * bar_width
         decay_value = qty_per_cycle / (1 + t * decay_factor)
         sin_stuff = max((math.cos(phase + t * (1.0 / 12.0))
                          + math.cos(phase / 2.0 + t * 0.2)
                          + math.cos(t * 0.5)) / 3.0, 0.0)
-        total += math.floor(bar_width * decay_value * (1 + noise_factor * sin_stuff))
-    return total
+        yield math.floor(bar_width * decay_value * (1 + noise_factor * sin_stuff))
 
 
 def colony_sim_state(detail: dict, pi_data: dict) -> dict | None:

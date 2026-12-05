@@ -454,3 +454,102 @@
 .an-redeploy-char-h { font-size: 13px; font-weight: 700; color: var(--clr-text-bright); padding: 4px 0 2px;
   border-bottom: 1px solid #23324a; margin-bottom: 4px; }
 
+
+/* Colony history opens from the same planet row in Characters and Setup Analysis. */
+.colony-history-trigger {
+  margin-inline-start: 8px;
+  padding: 1px 5px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #9abfe6;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.colony-history-trigger:hover, .colony-history-trigger:focus-visible {
+  border-color: #3a526e;
+  color: #d7ecff;
+}
+.colony-history {
+  box-sizing: border-box;
+  width: min(720px, calc(100vw - 24px));
+  max-height: min(88vh, 860px);
+  padding: 20px;
+  border: 1px solid #35445c;
+  border-radius: 12px;
+  background: #141c2a;
+  color: #dce8f6;
+  overflow-y: auto;
+}
+.colony-history::backdrop { background: rgb(5 10 18 / .73); }
+.colony-history-header, .colony-history-toolbar, .colony-history-panel-header,
+.colony-history-legend, .colony-history-dates, .colony-history-inspect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.colony-history-header h2, .colony-history-panel h3 { margin: 0; }
+.colony-history-header h2 { font-size: 23px; }
+.colony-history-header p { margin: 3px 0 0; color: #adc0d6; }
+.colony-history-toolbar { margin: 16px 0 10px; color: #adc0d6; font-size: 12px; }
+.colony-history-range { display: flex; flex-wrap: wrap; gap: 5px; }
+.colony-history-range button, .colony-history-close, .colony-history-panel select {
+  border: 1px solid #394b65;
+  border-radius: 5px;
+  padding: 5px 9px;
+  background: #192439;
+  color: #dce8f6;
+  font: inherit;
+  cursor: pointer;
+}
+.colony-history-range button[aria-pressed="true"] { border-color: #73b5e7; background: #233d56; }
+.colony-history-close { padding: 4px 8px; }
+.colony-history-panel {
+  margin-top: 12px;
+  padding: 13px;
+  border: 1px solid #283951;
+  border-radius: 8px;
+  background: #111a28;
+}
+.colony-history-panel h3 { font-size: 16px; }
+.colony-history-panel-header > span, .colony-history-panel select { font-size: 12px; }
+.colony-history-panel p, #colonyHistoryStatus { color: #adc0d6; font-size: 12px; }
+.colony-history-panel p { margin: 8px 0 0; }
+#colonyHistoryStatus:empty { display: none; }
+.colony-history-legend { justify-content: flex-start; margin: 12px 0 3px; }
+.colony-history-legend, .colony-history-dates, .colony-history-inspect { color: #bed0e5; font-size: 11px; }
+.colony-history-legend > span:first-child { margin-right: auto; }
+.colony-history-key::before {
+  display: inline-block;
+  width: 14px;
+  margin-right: 5px;
+  border-top: 2px solid currentColor;
+  vertical-align: middle;
+  content: "";
+}
+.colony-history-key.is-capacity::before, .colony-history-key.is-program_average::before { border-top-style: dashed; }
+.colony-history-key.is-extraction, .colony-history-series.is-extraction { color: #6dd6ad; }
+.colony-history-key.is-production, .colony-history-series.is-production { color: #76c9ff; }
+.colony-history-key.is-capacity, .colony-history-series.is-capacity { color: #b0becf; }
+.colony-history-key.is-program_average, .colony-history-series.is-program_average { color: #c4b3ee; }
+.colony-history-plot svg { width: 100%; display: block; }
+.colony-history-plot svg path { fill: none; vector-effect: non-scaling-stroke; }
+.colony-history-plot svg text { fill: #bed0e5; font-size: 13px; }
+.colony-history-grid { stroke: #2b3b50; }
+.colony-history-cursor { stroke: #637a96; pointer-events: none; }
+.colony-history-series path { stroke: currentColor; stroke-width: 2; }
+.colony-history-series circle { fill: currentColor; }
+.colony-history-series.is-capacity path, .colony-history-series.is-program_average path { stroke-dasharray: 4 4; }
+.colony-history-dates { padding: 0 1.25% 0 9.375%; }
+.colony-history-inspect { justify-content: flex-start; margin-top: 9px; }
+.colony-history-inspect label { display: inline-flex; align-items: center; gap: 6px; }
+.colony-history-inspect input { max-width: 105px; accent-color: #76c9ff; }
+.colony-history-inspect output { color: #dce8f6; }
+@media (max-width: 480px) {
+  .colony-history { padding: 12px; }
+  .colony-history-panel { padding: 9px; }
+  .colony-history-plot svg text { font-size: 18px; }
+}

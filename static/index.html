@@ -1585,6 +1585,27 @@ PVF-N9    3         95                 60             80                  100   
     </div><!-- /settings-modal-box -->
   </div><!-- /settingsModal -->
 
+  <dialog id="colonyHistoryDialog" class="colony-history" aria-labelledby="colonyHistoryTitle">
+    <header class="colony-history-header">
+      <div>
+        <h2 id="colonyHistoryTitle">Colony history</h2>
+        <p id="colonyHistoryOwner"></p>
+      </div>
+      <form method="dialog"><button class="colony-history-close" autofocus aria-label="Close colony history">✕</button></form>
+    </header>
+    <div class="colony-history-toolbar">
+      <div id="colonyHistoryRange" class="colony-history-range" role="group" aria-label="History range">
+        <button type="button" data-days="1">24 hours</button>
+        <button type="button" data-days="7">7 days</button>
+        <button type="button" data-days="30">30 days</button>
+        <button type="button" data-days="365">1 year</button>
+      </div>
+      <span>UTC</span>
+    </div>
+    <p id="colonyHistoryStatus" role="status"></p>
+    <div id="colonyHistoryCharts"></div>
+  </dialog>
+
   <!-- Account deletion modal -->
   <div id="deleteAccountModal" class="pp-modal" style="display:none">
     <div class="pp-modal-box">
@@ -1941,6 +1962,7 @@ PVF-N9    3         95                 60             80                  100   
   <script src="/planetdb.js?v=dev"></script>
   <script src="/refill.js?v=dev"></script>
   <script src="/analysis.js?v=dev"></script>
+  <script src="/colony-history.js?v=dev"></script>
   <script src="/layout.js?v=dev"></script>
   <script src="/reactions.js?v=dev"></script>
   <script src="/industry.js?v=dev"></script>

@@ -36,6 +36,7 @@ DEFAULT_TTL = 900          # 15 min; long enough for a slow run, short enough to
 # job before its first execution, and so a job that silently stopped firing is still visible.
 KNOWN_JOBS = [
     ("usage_prune", "PI usage retention", "daily 03:30"),
+    ("colony_history_prune", "Colony history retention", "daily 03:40"),
     ("notify_check", "Colony alert notifications", "every 15 min"),
     ("reaction_completions", "Reaction completion ledger", "every 15 min"),
     ("manufacturing_completions", "Manufacturing completion ledger", "every 15 min"),

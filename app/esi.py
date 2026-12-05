@@ -415,6 +415,8 @@ def ensure_char_tables():
                (SELECT 1 FROM pp_char_planets p WHERE p.character_id=pp_pi_program_ledger.character_id
                   AND p.planet_id=pp_pi_program_ledger.planet_id AND p.p0_type_id IS NOT NULL)
     """)
+    from app.colony_history import create_history_table
+    create_history_table(con)
     con.execute("""
         CREATE TABLE IF NOT EXISTS pp_sessions (
             token        TEXT    PRIMARY KEY,
@@ -660,6 +662,9 @@ def _fetch_planets(character_id: int, access_token: str, only_planet_id: int | N
     `only_planet_id` scopes the scan to ONE planet (the per-planet 'rescan this planet' button):
     the delete-missing-planets purge is skipped (we're not looking at the others) and the ESI
     cache-skip is bypassed (the user explicitly asked to re-check this one)."""
+    from app.colony_history import DAY, EMPTY, RETENTION_DAYS, observation_state, record_observation
+    from app.pi_sim import _epoch
+
     con = None   # closed in `finally` below, however this function exits — leaking a Postgres
                  # connection out of the (tiny, 8-per-pod) pool on any exception anywhere in this
                  # long function (many sequential ESI calls) previously required a full pod
@@ -712,6 +717,7 @@ def _fetch_planets(character_id: int, access_token: str, only_planet_id: int | N
 
         # SDE lookups: schematic_id → produced type, and type_id → name (for factory products
         # and what's stored in the launchpads/storage).
+        _pi = {}
         try:
             from app.sde import load_pi_data
             _pi = load_pi_data()
@@ -728,10 +734,15 @@ def _fetch_planets(character_id: int, access_token: str, only_planet_id: int | N
             _current_ids = tuple(p["planet_id"] for p in planet_list)
             if _current_ids:
                 _ph = ",".join("?" * len(_current_ids))
-                con.execute(f"DELETE FROM pp_char_planets WHERE character_id=? AND planet_id NOT IN ({_ph})",
-                            (character_id, *_current_ids))
+                retired = con.execute(
+                    f"DELETE FROM pp_char_planets WHERE character_id=? AND planet_id NOT IN ({_ph}) RETURNING planet_id",
+                    (character_id, *_current_ids),
+                ).fetchall()
             else:
-                con.execute("DELETE FROM pp_char_planets WHERE character_id=?", (character_id,))
+                retired = con.execute("DELETE FROM pp_char_planets WHERE character_id=? RETURNING planet_id",
+                                      (character_id,)).fetchall()
+            for row in retired:
+                record_observation(con, character_id, row["planet_id"], int(time.time()), EMPTY)
 
         # Reuse the connection already open above rather than opening a second one via
         # feature_enabled() — this function already holds `con` for its whole (potentially
@@ -937,7 +948,6 @@ def _fetch_planets(character_id: int, access_token: str, only_planet_id: int | N
                 # The dashboard depletes factory input buffers from HERE, not the fetch time.
                 checkpoint_at = None
                 try:
-                    from app.pi_sim import _epoch
                     _lcs = [_epoch(p.get("last_cycle_start")) for p in (_detail.get("pins") or [])] if _detail else []
                     _lcs = [t for t in _lcs if t]
                     checkpoint_at = max(_lcs) if _lcs else None
@@ -983,6 +993,11 @@ def _fetch_planets(character_id: int, access_token: str, only_planet_id: int | N
                 """, (character_id, planet_id, planet_type, solar_system_id,
                       upgrade_level, num_pins, is_extractor, p0_type_id, p0_name,
                       planet_num, products_json, pads_json, pad_inputs_json, sim_state_json, drain_json, issues_json, _scan_ts, checkpoint_at, storage_json, esi_modified, esi_expires, product_chain_json, is_hybrid, ext_heads_json))
+
+                source_at = max(_epoch(planet.get("last_update")) or 0, checkpoint_at or 0)
+                if source_at >= _scan_ts - RETENTION_DAYS * DAY and _pi:
+                    state = observation_state(_detail, _pi["schematics"])
+                    record_observation(con, character_id, planet_id, int(min(source_at, _scan_ts)), state)
 
                 if is_extractor and _sim:      # log a per-program yield sample for the trend/burn-down
                     _record_yield_sample(con, character_id, planet_id, _sim, _scan_ts,
@@ -1273,6 +1288,7 @@ def _table_exists(con, table: str) -> bool:
 # list would let any logged-in user wipe any character's rows by guessing an id.
 _CHAR_OWNED_TABLES = [
     "pp_char_planets",
+    "pp_colony_history",
     "pp_char_assets",
     "pp_char_blueprints",
     "pp_char_industry_jobs",

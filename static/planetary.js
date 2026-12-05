@@ -742,7 +742,8 @@ function renderCharacters(chars, loggedIn) {
           // CSS grid below still places each field in its own column); on mobile they become
           // real line breaks, so which fields share a line is a deliberate choice, not whatever
           // flex-wrap happens to fit given that particular row's text length.
-          return `<div class="pp-pl-row"><span class="pp-pl-loc">${loc}</span>` +
+          const history = _featureActive('colony_history') ? _colonyHistoryButton(c.character_id, p.planet_id) : '';
+          return `<div class="pp-pl-row"><span class="pp-pl-loc">${loc}${history}</span>` +
             `<span class="pp-pl-line-what">${_ptypeSpan(p.planet_type)}${what}</span>` +
             `<span class="pp-pl-line-status">${extLeft}${pad}${cc}</span></div>`;
         }).join('')

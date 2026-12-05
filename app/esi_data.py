@@ -7,6 +7,7 @@ imports what it needs from there rather than duplicating it.
 import json as _json
 import logging
 import time
+from contextlib import closing
 from datetime import datetime
 
 from app import esi_http
@@ -794,6 +795,60 @@ def _clear_scan_failure(character_id: int, scan: dict) -> None:
         pass
     finally:
         con.close()
+
+
+@router.get("/api/characters/{character_id}/planets/{planet_id}/history")
+def get_colony_history(character_id: int, planet_id: int, days: int = 365,
+                       context_id: int = Depends(require_context)):
+    from app.colony_history import BUCKET_SECONDS, DAY, RETENTION_DAYS, history_series
+    from app.features import feature_enabled_for
+    from app.sde import load_pi_data
+
+    if not feature_enabled_for("colony_history", context_id):
+        raise HTTPException(status_code=404, detail="Colony history is unavailable")
+    if days not in BUCKET_SECONDS:
+        raise HTTPException(status_code=422, detail="Choose a supported history range")
+    now = int(time.time())
+    step = BUCKET_SECONDS[days]
+    start = ((now - 1) // step + 1) * step - days * DAY
+    retained_from = now - RETENTION_DAYS * DAY
+
+    with closing(get_connection()) as con, con:
+        colony = con.execute("""
+            SELECT c.character_name, p.planet_num, s.name AS system
+              FROM pp_char_planets p
+              JOIN pp_characters c ON c.character_id=p.character_id
+              LEFT JOIN solar_systems s ON s.system_id=p.solar_system_id
+             WHERE c.context_id=? AND p.character_id=? AND p.planet_id=?
+        """, (context_id, character_id, planet_id)).fetchone()
+        if not colony:
+            raise HTTPException(status_code=404, detail="No such colony on this account")
+        previous = con.execute("""
+            SELECT h.observed_at, h.state FROM pp_colony_history h
+              JOIN pp_characters c ON c.character_id=h.character_id
+             WHERE c.context_id=? AND h.character_id=? AND h.planet_id=?
+               AND h.observed_at>=? AND h.observed_at<?
+             ORDER BY h.observed_at DESC LIMIT 1
+        """, (context_id, character_id, planet_id, retained_from, start)).fetchone()
+        rows = con.execute("""
+            SELECT h.observed_at, h.state FROM pp_colony_history h
+              JOIN pp_characters c ON c.character_id=h.character_id
+             WHERE c.context_id=? AND h.character_id=? AND h.planet_id=?
+               AND h.observed_at>=? AND h.observed_at<=?
+             ORDER BY h.observed_at
+        """, (context_id, character_id, planet_id, start, now)).fetchall()
+        legacy = con.execute("""
+            SELECT install_ts, p0_type_id, peak_day, prog_days FROM pp_pi_program_ledger
+             WHERE context_id=? AND character_id=? AND planet_id=? AND install_ts<=?
+               AND install_ts + COALESCE(prog_days, 0) * 86400 > ?
+             ORDER BY install_ts
+        """, (context_id, character_id, planet_id, now, start)).fetchall()
+    observations = [(int(row["observed_at"]), _json.loads(row["state"]))
+                    for row in ([previous] if previous else []) + rows]
+    return {
+        "colony": dict(colony), "start": start, "end": now, "step": step,
+        "series": history_series(observations, legacy, load_pi_data(), start, now, step),
+    }
 
 
 @router.post("/api/characters/{character_id}/refresh-planet/{planet_id}")

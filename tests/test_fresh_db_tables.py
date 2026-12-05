@@ -44,7 +44,7 @@ REQUIRED = [
     "pp_characters", "pp_sessions", "pp_user_contexts", "pp_admins", "pp_testers",
     "pp_shares", "pp_profiles", "pp_plan_snapshots", "pp_plan_config", "pp_colony_flags",
     "pp_planets", "pp_planet_submissions", "pp_bugs", "pp_features", "pp_groups",
-    "pp_baskets", "pp_basket_items", "pp_char_planets",
+    "pp_baskets", "pp_basket_items", "pp_char_planets", "pp_colony_history",
     "pp_industry_settings", "pp_industry_orders", "pp_industry_shares",
     "pp_industry_completions", "pp_char_manufacturing_jobs", "pp_char_formula_jobs",
     "pp_reaction_orders", "pp_reaction_assignments", "pp_reaction_completions",

@@ -710,7 +710,8 @@ function renderAnalysis() {
         ? pls.map(p => {
             const moveAt = Math.max(p.redeploy_at || 0, p.reseat_at || 0);
             const moveTxt = moveAt ? `<span class="an-of"> · ${(p.redeploy_at || 0) >= (p.reseat_at || 0) ? 'redeployed' : 'reseated'} ${_fmtEpochAgo(moveAt)}</span>` : '';
-            return `<div class="an-pd-row"><span class="an-pd-char">${_esc(p.char)}</span><span class="an-pd-loc">${p.system ? _esc(p.system) + (p.planet_num != null ? ' P' + p.planet_num : '') : '—'}${moveTxt}</span><span class="an-pd-p0"${p.refiningLtd ? ` title="Heads extract ${p.extP0Hr.toLocaleString()} P0/hr but on-planet refining exports only ${p.refP0Hr.toLocaleString()} — extraction exceeds this planet's refining capacity"` : ''}>${p.refP0Hr.toLocaleString()} P0/hr${p.refiningLtd ? ` <span class="an-of">of ${p.extP0Hr.toLocaleString()} ext</span>` : ''}</span><span class="an-pd-val">${Math.round(p.perDay).toLocaleString()}/day${_rescanBtn(p)}</span></div>`;
+            const history = _featureActive('colony_history') ? _colonyHistoryButton(p.character_id, p.planet_id) : '';
+            return `<div class="an-pd-row"><span class="an-pd-char">${_esc(p.char)}</span><span class="an-pd-loc">${p.system ? _esc(p.system) + (p.planet_num != null ? ' P' + p.planet_num : '') : '—'}${moveTxt}${history}</span><span class="an-pd-p0"${p.refiningLtd ? ` title="Heads extract ${p.extP0Hr.toLocaleString()} P0/hr but on-planet refining exports only ${p.refP0Hr.toLocaleString()} — extraction exceeds this planet's refining capacity"` : ''}>${p.refP0Hr.toLocaleString()} P0/hr${p.refiningLtd ? ` <span class="an-of">of ${p.extP0Hr.toLocaleString()} ext</span>` : ''}</span><span class="an-pd-val">${Math.round(p.perDay).toLocaleString()}/day${_rescanBtn(p)}</span></div>`;
           }).join('')
         : '<div class="an-pd-empty">No colony is producing this yet.</div>';
       detail = `<div class="an-row-detail">${items}${_fixNudge(r)}</div>`;

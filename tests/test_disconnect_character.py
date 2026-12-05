@@ -82,6 +82,9 @@ def _seed_char_data(cid: int):
             if t == "pp_char_planets":
                 con.execute("INSERT INTO pp_char_planets (character_id, planet_id, planet_type) "
                             "VALUES (?,?,?)", (cid, 4001, "Barren"))
+            elif t == "pp_colony_history":
+                con.execute("INSERT INTO pp_colony_history (character_id, planet_id, observed_at, state) "
+                            "VALUES (?,?,?,?)", (cid, 4001, 1, "{}"))
             elif t == "pp_colony_yield":
                 con.execute("INSERT INTO pp_colony_yield (character_id, planet_id, install_ts) "
                             "VALUES (?,?,?)", (cid, 4001, 1.0))
