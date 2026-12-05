@@ -157,7 +157,7 @@ class SubmissionReviewsTests(unittest.TestCase):
         return response.json(), notify, invalidate
 
     def test_new_planets_are_added_immediately_and_duplicates_are_silent(self):
-        text = "Test,1,Barren,,10,20,30,40,50"
+        text = "System,Planet,Type,Density 1,Density 2,Density 3,Density 4,Density 5\nTest,1,Barren,10,20,30,40,50"
         data, notify, invalidate = self.contribute(text)
         self.assertEqual(data, {"queued": False, "submitted": 0, "imported": 1,
                                 "unchanged": 0, "skipped": 0, "errors": []})
@@ -169,7 +169,9 @@ class SubmissionReviewsTests(unittest.TestCase):
         notify.assert_not_called()
         invalidate.assert_not_called()
         with db.get_connection() as con:
-            self.assertEqual(con.execute("SELECT COUNT(*) FROM pp_planets").fetchone()[0], 1)
+            rows = con.execute("SELECT planet_type, aqueous_liquids, noble_metals FROM pp_planets").fetchall()
+            self.assertEqual([dict(row) for row in rows],
+                             [{"planet_type": "Barren", "aqueous_liquids": 10, "noble_metals": 50}])
             self.assertEqual(con.execute("SELECT COUNT(*) FROM pp_planet_submissions").fetchone()[0], 0)
 
     def test_new_planet_notification_counts_only_inserted_rows(self):

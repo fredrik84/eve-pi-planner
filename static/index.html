@@ -577,8 +577,23 @@
           <div class="pp-modal-title">Import Planet Data
             <button class="pp-modal-close" onclick="closePlanetImport()">✕</button>
           </div>
-          <pre id="ppImportHint" class="pp-modal-hint" style="font-family:monospace;font-size:11px;white-space:pre-wrap"></pre>
-          <textarea id="ppImportText" class="pp-import-ta" placeholder="Paste tab-separated data here..."></textarea>
+          <div class="pp-modal-hint" id="ppImportHint">
+            Paste CSV or tab-separated rows with the header. Enter the five P0 densities in
+            alphabetical resource order for each planet type. Leave missing readings blank or enter 0.
+          </div>
+          <div class="pp-modal-hint">
+            <code id="ppImportHeader">System,Planet,Type,Density 1,Density 2,Density 3,Density 4,Density 5</code>
+            <button type="button" class="pp-add-btn" onclick="copyPlanetImportHeader()">Copy spreadsheet header</button>
+          </div>
+          <details id="ppImportOrder" class="pp-modal-hint" hidden>
+            <summary>Density order by planet type</summary>
+            <ul id="ppImportOrderList"></ul>
+          </details>
+          <textarea id="ppImportText" class="pp-import-ta" aria-label="Planet density data" aria-describedby="ppImportHint" placeholder="Paste spreadsheet data here…"></textarea>
+          <div class="pp-modal-hint">
+            Sheets with named P0 columns also work. Constellation is filled from the system name.
+            New planets go live immediately. Changes to existing planets go to admin review.
+          </div>
           <div class="pp-modal-actions">
             <button id="ppImportSubmitBtn" onclick="submitPlanetImport()">Import</button>
             <button class="pp-cancel-btn" onclick="closePlanetImport()">Cancel</button>
@@ -878,10 +893,16 @@
               <h3 class="contrib-h">2. Build a spreadsheet</h3>
               <p>
                 Put one planet per row in a spreadsheet (Google Sheets, Excel, anything that copies as
-                tab- or comma-separated text). You need a <strong>header row</strong>, a
+                tab- or comma-separated text). In <strong>Planet DB → Import</strong>, copy the header
+                with <strong>System</strong>, <strong>Planet</strong>, <strong>Type</strong>, and
+                <strong>Density 1–5</strong>. Fill the five densities in alphabetical P0 resource order
+                for each row's planet type. Enter numbers such as <code>37</code> and leave any missing
+                readings blank or 0.
+              </p>
+              <p>
+                If your spreadsheet uses named P0 columns, include a <strong>header row</strong>, a
                 <strong>System</strong> column, a <strong>Planet</strong> column, and then
-                <strong>one column per P0 resource</strong> holding the density percentage you read in-game
-                (just the number, e.g. <code>37</code>). Leave a cell blank or 0 if that resource isn't present.
+                <strong>one column per P0 resource</strong> holding the density percentage.
               </p>
               <ul class="contrib-notes">
                 <li><strong>Constellation</strong> and <strong>Type</strong> columns are optional —

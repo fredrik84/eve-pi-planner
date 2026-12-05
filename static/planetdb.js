@@ -192,6 +192,12 @@ async function loadPlanets(force = false) {
   try {
     const data = await api('/api/planets');
     _ppPlanets = data.planets || [];
+    if (data.planet_p0_map) {
+      document.getElementById('ppImportOrderList').innerHTML = Object.entries(data.planet_p0_map)
+        .map(([type, names]) => `<li><strong>${_esc(type)}</strong> ${names.map(_esc).join(' → ')}</li>`)
+        .join('');
+      document.getElementById('ppImportOrder').hidden = false;
+    }
     _ppLoaded = true;
     filterPlanets();
   } catch (e) {
@@ -319,14 +325,18 @@ async function clearPlanets() {
 function showPlanetImport() {
   document.getElementById('ppImportModal').style.display = 'flex';
   document.getElementById('ppImportText').value = '';
-  document.getElementById('ppImportHint').textContent =
-    'Paste your full spreadsheet including the header row.\n' +
-    'Accepts tab-separated or comma-separated export.\n\n' +
-    'Columns: System, Planet, then one column per P0 resource (header drives mapping).\n' +
-    'Type and Constellation are optional — Constellation is derived from the system name, ' +
-    'and Type is inferred from positive P0 values. Leave unavailable resources blank or enter 0.\n\n' +
-    'New planets are added immediately. Changes to existing values are sent for admin review; identical values are left alone.';
   document.getElementById('ppImportText').focus();
+}
+
+async function copyPlanetImportHeader() {
+  const header = document.getElementById('ppImportHeader').textContent.replaceAll(',', '\t');
+  const copied = () => toast('Spreadsheet header copied', 'success');
+  try {
+    await navigator.clipboard.writeText(header);
+    copied();
+  } catch {
+    execCopy(header, copied);
+  }
 }
 
 function closePlanetImport() {

@@ -351,10 +351,10 @@ def _parse_planet_rows(text: str, con) -> tuple[list[dict], int, list[str]]:
         return rows, 0, []
 
     # ── Detect format ────────────────────────────────────────────────────────
-    # Split first line; if it contains recognisable P0 header names → column-map mode.
-    # Otherwise → positional mode (5 compact values per row keyed by planet type).
+    # Named P0 headers map directly. Numbered density headers and legacy positional
+    # rows map the five readings according to the planet type.
     sep = "\t" if "\t" in lines[0] else ","
-    first_parts = [p.strip() for p in lines[0].split(sep)]
+    headers = [p.strip().lower() for p in lines[0].split(sep)]
 
     p0_header_map: dict[str, int] = {}   # db_col → column_index  (column-map mode)
     structural_map: dict[str, int] = {}  # "system"/"planet_num"/etc → column_index
@@ -364,15 +364,24 @@ def _parse_planet_rows(text: str, con) -> tuple[list[dict], int, list[str]]:
         "type": "planet_type", "planet_type": "planet_type", "constellation": "constellation",
     }
 
-    for i, h in enumerate(first_parts):
-        key = h.lower()
-        if key in STRUCT_KEYS:
-            structural_map[STRUCT_KEYS[key]] = i
+    for i, h in enumerate(headers):
+        if h in STRUCT_KEYS:
+            structural_map[STRUCT_KEYS[h]] = i
         p0c = _p0_col(h)
         if p0c:
             p0_header_map[p0c] = i
 
     use_column_map = bool(p0_header_map)  # True if header row had P0 column names
+    density_indexes = []
+    if not use_column_map:
+        density_headers = [f"density {i}" for i in range(1, 6)]
+        numbered_headers = [h for h in headers if h in density_headers]
+        if numbered_headers:
+            if (sorted(numbered_headers) != density_headers
+                    or not {"system", "planet_num", "planet_type"} <= structural_map.keys()):
+                return rows, len(lines) - 1, [
+                    "Use System, Planet, Type, and one column each for Density 1 through Density 5."]
+            density_indexes = [headers.index(h) for h in density_headers]
     data_start = 1 if (use_column_map or "system" in structural_map) else 0
 
     skipped = 0
@@ -402,10 +411,10 @@ def _parse_planet_rows(text: str, con) -> tuple[list[dict], int, list[str]]:
         def _col(key: str, default: str = "") -> str:
             if key in structural_map:
                 idx = structural_map[key]
-            elif not use_column_map:        # positional fallback only without a header row
+            elif not (use_column_map or density_indexes):  # legacy positional layout
                 idx = {"system": 0, "planet_num": 1, "planet_type": 2, "constellation": 3}.get(key, -1)
             else:
-                return default              # column-map mode: missing header → blank (derive it)
+                return default              # missing header → blank (derive it)
             return parts[idx].strip() if 0 <= idx < len(parts) else default
 
         system    = _col("system")
@@ -475,10 +484,8 @@ def _parse_planet_rows(text: str, con) -> tuple[list[dict], int, list[str]]:
         if use_column_map:
             p0_vals.update((col, round(value)) for col, value in p0_readings.items())
         else:
-            # Positional: 5 compact values in alphabetical order for this planet type
-            p0_names = PLANET_P0_MAP[ptype_key]
-            for i, p0_name in enumerate(p0_names):
-                col_idx = 4 + i
+            # Compact readings follow the planet type's alphabetical P0 order.
+            for p0_name, col_idx in zip(PLANET_P0_MAP[ptype_key], density_indexes or range(4, 9)):
                 db_col = _p0_col(p0_name)
                 if db_col and col_idx < len(parts) and parts[col_idx]:
                     try:

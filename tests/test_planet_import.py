@@ -109,6 +109,41 @@ class PlanetImportTests(unittest.TestCase):
         self.assertEqual(rows[0]["planet_type"], "Barren")
         self.assertEqual(rows[0]["base_metals"], 0)
 
+    def test_numbered_densities_follow_each_rows_planet_type(self):
+        readings = ["11", "", "33", "44", "55"]
+        headers = ["System", "Planet", "Type", *(f"Density {i}" for i in range(1, 6))]
+        for sep in ("\t", ","):
+            text = "\n".join([sep.join(headers), *(
+                sep.join(["Test", str(i), planet_type, *readings])
+                for i, planet_type in enumerate(PLANET_P0_MAP, 1)
+            )])
+            rows, skipped, errors = _parse_planet_rows(text, self.con)
+            self.assertEqual((len(rows), skipped, errors), (len(PLANET_P0_MAP), 0, []))
+            for row, (planet_type, names) in zip(rows, PLANET_P0_MAP.items()):
+                with self.subTest(sep=sep, planet_type=planet_type):
+                    self.assertEqual(row["planet_type"], planet_type)
+                    self.assertEqual(row["constellation"], "Fixture")
+                    expected = dict.fromkeys(P0_COLUMNS, 0)
+                    expected.update(zip(map(_p0_col, sorted(names)), [11, 0, 33, 44, 55]))
+                    self.assertEqual({col: row[col] for col in P0_COLUMNS}, expected)
+
+    def test_numbered_densities_map_by_header_and_accept_constellation(self):
+        text = (
+            "System,Planet,Density 5,Type,Density 2,Constellation,Density 4,Density 3,Density 1\n"
+            "Test,1,55,Barren,22,Explicit,44,33,11"
+        )
+        rows, skipped, errors = _parse_planet_rows(text, self.con)
+        self.assertEqual((skipped, errors), (0, []))
+        self.assertEqual(rows[0]["constellation"], "Explicit")
+        self.assertEqual([rows[0][_p0_col(name)] for name in PLANET_P0_MAP["Barren"]],
+                         [11, 22, 33, 44, 55])
+
+    def test_incomplete_numbered_headers_do_not_fall_back_to_positional_values(self):
+        text = "System,Planet,Type,Density 1,Density 2,Density 4,Density 5\nTest,1,Barren,11,22,44,55"
+        rows, skipped, errors = _parse_planet_rows(text, self.con)
+        self.assertEqual((rows, skipped), ([], 1))
+        self.assertIn("one column each for Density 1 through Density 5", errors[0])
+
 
 if __name__ == "__main__":
     unittest.main()
