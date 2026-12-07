@@ -350,7 +350,15 @@ def _with_og(doc: str, *, request: Request, path: str, title: str, desc: str,
 # stamped. Without it the mount would serve index.html verbatim, `?v=dev` and all.
 @app.get("/", include_in_schema=False)
 def index():
-    return HTMLResponse(_page("index.html"))
+    doc = _page("index.html").replace(
+        '<title>EVE PI Planner</title>',
+        '<title>EVE Online Planetary Industry Planner | EVE PI Planner</title>\n'
+        '  <meta name="description" content="Plan EVE Online PI across multiple characters. '
+        'Build P1–P4 production chains, assign extractor and factory planets, and plan hauling and refills.">\n'
+        '  <link rel="canonical" href="https://eveindustry.net/">',
+        1,
+    )
+    return HTMLResponse(doc)
 
 
 # The StaticFiles mount would happily serve /index.html straight off disk — unstamped, so a
