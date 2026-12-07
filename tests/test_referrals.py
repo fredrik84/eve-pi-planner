@@ -60,6 +60,24 @@ class ReferralEventTests(unittest.TestCase):
             self.assertEqual(event["route"], "/manufacturing/order/{record_id}")
             self.assertNotIn("private", emit.call_args.args[0])
 
+    def test_homepage_availability_probe_does_not_enter_traffic_logs(self):
+        client = TestClient(app)
+        self.addCleanup(client.close)
+        probe = {"user-agent": "Blackbox-Exporter/0.29.1"}
+        with patch.object(referrals, "collection_enabled", return_value=True) as enabled, \
+                patch.object(referrals.access_log, "info") as emit:
+            self.assertEqual(client.get("/", headers=probe).status_code, 200)
+            emit.assert_not_called()
+            enabled.assert_not_called()
+
+            self.assertEqual(client.get("/how-it-works", headers=probe).status_code, 200)
+            self.assertEqual(json.loads(emit.call_args.args[0])["route"], "/how-it-works")
+
+            self.assertEqual(client.get("/", headers={"user-agent": "Mozilla/5.0"}).status_code, 200)
+            event = json.loads(emit.call_args.args[0])
+            self.assertEqual((event["route"], event["kind"], event["source"], event["bot"]),
+                             ("/", "page", "direct_unknown", False))
+
     def test_collection_off_or_failure_cannot_break_the_site(self):
         client = TestClient(app)
         self.addCleanup(client.close)

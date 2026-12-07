@@ -92,6 +92,10 @@ def note_access(request, response, duration_ms):
         path = getattr(route, "path", None)
         if not path or path == "/healthz":
             return
+        user_agent = request.headers.get("user-agent", "")
+        # The public uptime check hits the same homepage as visitors.
+        if path == "/" and request.method == "GET" and user_agent.startswith("Blackbox-Exporter/"):
+            return
         page = (request.method == "GET" and 200 <= response.status_code < 300
                 and response.headers.get("content-type", "").startswith("text/html")
                 and not path.startswith(("/auth/", "/admin", "/docs", "/redoc")))
@@ -108,7 +112,7 @@ def note_access(request, response, duration_ms):
             "source": classify_arrival(request.headers.get("referer", ""), request.url.hostname or "",
                                        request.query_params.get("utm_source", ""))
                       if measure else "unmeasured",
-            "bot": bool(_BOT.search(request.headers.get("user-agent", ""))),
+            "bot": bool(_BOT.search(user_agent)),
         }
         measurements = request.scope.get("evepi.profiling")
         if measurements is not None:
