@@ -15,7 +15,6 @@ const P0_LABEL = {
 };
 
 let _ppPlanets = [];
-let _ppActiveCols = [];
 let _ppProducts = [];  // {type_id, name, tier}
 
 // ── Wizard state ──────────────────────────────────────────────────────────────

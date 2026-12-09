@@ -233,6 +233,25 @@ function filterPlanets() {
 // one pass, so we render in chunks and append more as the user scrolls.
 const _PP_CHUNK = 200;
 let _ppRender = null;  // { rows, cursor, tbody, cols, wrap }
+let _ppSortColumn = '';
+let _ppSortDescending = false;
+
+function sortPlanetRows(planets, column, descending) {
+  const resource = Object.hasOwn(P0_LABEL, column);
+  const direction = descending ? -1 : 1;
+  return [...planets].sort((a, b) => {
+    if (resource) {
+      const aDensity = a[column] || 0;
+      const bDensity = b[column] || 0;
+      // Cells without a submitted density go last in either direction.
+      if (aDensity <= 0) return bDensity > 0 ? 1 : 0;
+      if (bDensity <= 0) return -1;
+      return direction * (aDensity - bDensity);
+    }
+    if (column === 'planet_num') return direction * (a.planet_num - b.planet_num);
+    return direction * (a[column] || '').localeCompare(b[column] || '');
+  });
+}
 
 function renderPlanetTable(planets) {
   const container = document.getElementById('planetDbContent');
@@ -243,29 +262,53 @@ function renderPlanetTable(planets) {
     return;
   }
 
-  const p0Keys = Object.keys(P0_LABEL);
-  _ppActiveCols = p0Keys.filter(col => planets.some(p => (p[col] || 0) > 0));
-
-  let head = '<tr>';
-  ['System', 'Planet', 'Type', 'Constellation'].forEach(h => { head += `<th class="left">${h}</th>`; });
-  _ppActiveCols.forEach(col => { head += `<th>${_esc(P0_LABEL[col])}</th>`; });
-  head += '</tr>';
+  const cols = Object.keys(P0_LABEL).filter(col => planets.some(p => (p[col] || 0) > 0));
+  const columns = [
+    ['system', 'System'], ['planet_num', 'Planet'],
+    ['planet_type', 'Type'], ['constellation', 'Constellation'],
+    ...cols.map(col => [col, P0_LABEL[col]]),
+  ];
+  const head = columns.map(([col, label]) => {
+    const resource = Object.hasOwn(P0_LABEL, col);
+    const active = _ppSortColumn === col;
+    const sort = _ppSortDescending ? 'descending' : 'ascending';
+    const arrow = active ? (_ppSortDescending ? '▼' : '▲') : '↕';
+    return `<th scope="col"${resource ? '' : ' class="left"'}${active ? ` aria-sort="${sort}"` : ''}>
+      <button type="button" class="pp-planet-sort" data-sort-column="${col}"${resource ? ' title="Sort by submitted density"' : ''}>
+        ${_esc(label)} <span aria-hidden="true">${arrow}</span>
+      </button></th>`;
+  }).join('');
 
   container.innerHTML =
     `<div class="pp-planet-table-wrap"><table class="pp-planet-table">` +
-    `<thead>${head}</thead><tbody></tbody></table></div>` +
+    `<thead><tr>${head}</tr></thead><tbody></tbody></table></div>` +
     `<div class="pp-db-toolbar"><span>${planets.length} planet${planets.length !== 1 ? 's' : ''}</span></div>`;
 
   const wrap = container.querySelector('.pp-planet-table-wrap');
   const tbody = container.querySelector('tbody');
+  const rows = columns.some(([col]) => col === _ppSortColumn)
+    ? sortPlanetRows(planets, _ppSortColumn, _ppSortDescending)
+    : planets;
   // The pooled real-world measured-yield annotation (app/yield_stats.py) shown alongside each
   // planet's static submitted richness value. Permanent since the flag was retired.
   const showMeasured = true;
-  _ppRender = { rows: planets, cursor: 0, tbody, cols: _ppActiveCols, wrap, showMeasured };
+  _ppRender = { rows, cursor: 0, tbody, cols, wrap, showMeasured };
   _ppRenderChunk();
 
+  container.querySelectorAll('.pp-planet-sort').forEach(button => {
+    button.addEventListener('click', () => {
+      const col = button.dataset.sortColumn;
+      _ppSortDescending = _ppSortColumn === col ? !_ppSortDescending : Object.hasOwn(P0_LABEL, col);
+      _ppSortColumn = col;
+      const scrollLeft = wrap.scrollLeft;
+      renderPlanetTable(planets);
+      _ppRender.wrap.scrollLeft = scrollLeft;
+      _ppRender.wrap.querySelector(`[data-sort-column="${col}"]`).focus({ preventScroll: true });
+    });
+  });
+
   wrap.onscroll = () => {
-    if (!_ppRender) return;
+    if (_ppRender?.wrap !== wrap) return;
     if (wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 300) _ppRenderChunk();
   };
 }
