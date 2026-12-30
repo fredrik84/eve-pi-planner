@@ -190,6 +190,9 @@ function _featureActive(key, dflt = false) {
   return false; // hidden
 }
 function _applyTabGates() {
+  const canCopyPlanets = _featureActive('planet_db_copy');
+  document.getElementById('planetCopyView').hidden = !canCopyPlanets;
+  document.getElementById('planetSearchHint').hidden = !canCopyPlanets;
   const gates = [
     { key: 'factory_layout', storageKey: 'ppNavFeatLayout', cls: 'nav-feat-layout', tab: 'layout' },
     { key: 'industry',       storageKey: 'ppNavFeatIndustry', cls: 'nav-feat-industry', tab: 'industry' },

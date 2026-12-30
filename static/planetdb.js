@@ -187,6 +187,9 @@ async function loadPlanets(force = false) {
   // Re-render instantly from cache on tab switches; only hit the network when
   // forced (after import/clear) or on the first load.
   if (!force && _ppLoaded) { filterPlanets(); return; }
+  _ppLoaded = false;
+  _ppRender = null;
+  document.getElementById('planetCopyView').disabled = true;
   const container = document.getElementById('planetDbContent');
   container.innerHTML = '<div class="pp-loading"><span class="pp-spinner"></span>Loading planets…</div>';
   try {
@@ -209,20 +212,27 @@ async function loadPlanets(force = false) {
 // Debounce search input so we don't re-render the whole table on every keystroke.
 let _ppFilterTimer = null;
 function filterPlanetsDebounced() {
+  document.getElementById('planetCopyView').disabled = true;
   clearTimeout(_ppFilterTimer);
   _ppFilterTimer = setTimeout(filterPlanets, 120);
 }
 
 // Filter the Planet DB table by system / planet type / constellation / region.
 function filterPlanets() {
+  if (!_ppLoaded) return;
   const q = (document.getElementById('planetSearch')?.value || '').trim().toLowerCase();
+  // A list of full names must not pull in similarly named systems or constellations.
+  const names = q.includes(',') && _featureActive('planet_db_copy')
+    ? new Set(q.split(',').map(name => name.trim()).filter(Boolean)) : null;
   const terms = q.split(/\s+/).filter(Boolean);
   const filtered = !terms.length ? _ppPlanets : _ppPlanets.filter(p => {
+    if (names) return names.has((p.constellation || '').toLowerCase());
     const region = _ppConstRegions[p.constellation] || '';
     const hay = `${p.system} ${p.planet_type} ${p.constellation} ${region} p${p.planet_num}`.toLowerCase();
     return terms.every(t => hay.includes(t));
   });
   renderPlanetTable(filtered);
+  document.getElementById('planetCopyView').disabled = !filtered.length;
   const el = document.getElementById('planetSearchCount');
   if (el) el.textContent = !_ppPlanets.length ? ''
     : (filtered.length === _ppPlanets.length ? `${_ppPlanets.length} planets`
@@ -232,7 +242,7 @@ function filterPlanets() {
 // Lazy render: large Planet DBs (thousands of rows) freeze the page if built in
 // one pass, so we render in chunks and append more as the user scrolls.
 const _PP_CHUNK = 200;
-let _ppRender = null;  // { rows, cursor, tbody, cols, wrap }
+let _ppRender = null;  // Complete sorted rows and columns, plus the current render position.
 let _ppSortColumn = '';
 let _ppSortDescending = false;
 
@@ -258,7 +268,9 @@ function renderPlanetTable(planets) {
   _ppRender = null;
 
   if (!planets.length) {
-    container.innerHTML = '<div class="pp-empty">No planets in database. Use Import to load your remote-sensing data.</div>';
+    container.innerHTML = _ppPlanets.length
+      ? '<div class="pp-empty">No planets match your search.</div>'
+      : '<div class="pp-empty">No planets in database. Use Import to load your remote-sensing data.</div>';
     return;
   }
 
@@ -292,7 +304,7 @@ function renderPlanetTable(planets) {
   // The pooled real-world measured-yield annotation (app/yield_stats.py) shown alongside each
   // planet's static submitted richness value. Permanent since the flag was retired.
   const showMeasured = true;
-  _ppRender = { rows, cursor: 0, tbody, cols, wrap, showMeasured };
+  _ppRender = { rows, cursor: 0, tbody, columns, cols, wrap, showMeasured };
   _ppRenderChunk();
 
   container.querySelectorAll('.pp-planet-sort').forEach(button => {
@@ -354,13 +366,36 @@ function _ppRenderChunk() {
   if (r.cursor < r.rows.length && r.wrap.scrollHeight <= r.wrap.clientHeight + 1) _ppRenderChunk();
 }
 
+// Shared submissions can contain free text. Keep each value in one spreadsheet
+// cell and prevent formula evaluation when pasting.
+function planetSheetCell(value) {
+  const text = String(value ?? '').replace(/[\t\r\n]/g, ' ');
+  return /^\s*[=+@-]/.test(text) ? "'" + text : text;
+}
+
+function copyPlanetView() {
+  if (!_ppRender || document.getElementById('planetCopyView').disabled) return;
+  // The DOM only contains the chunks the user has scrolled through.
+  const { rows, columns, showMeasured } = _ppRender;
+  const lines = [columns.map(([, label]) => label).join('\t')];
+  for (const p of rows) {
+    lines.push(columns.map(([col]) => {
+      if (!Object.hasOwn(P0_LABEL, col)) return planetSheetCell(p[col]);
+      const density = p[col] > 0 ? String(p[col]) : '';
+      const measured = showMeasured && p.measured?.[col];
+      return measured ? `${density} ⚡${measured.pct}`.trim() : density;
+    }).join('\t'));
+  }
+  return copyPlanetText(lines.join('\n'), `Copied ${rows.length} planet${rows.length === 1 ? '' : 's'}`);
+}
+
 async function clearPlanets() {
   if (!await ppConfirm('Clear all planet data?')) return;
   try {
     await apiSend('DELETE', '/api/planets');
   } catch (e) { toastError(e, 'Could not clear the planet data'); return; }
   _ppPlanets = [];
-  renderPlanetTable([]);
+  filterPlanets();
 }
 
 // ── Import modal ──────────────────────────────────────────────────────────────
@@ -371,15 +406,21 @@ function showPlanetImport() {
   document.getElementById('ppImportText').focus();
 }
 
-async function copyPlanetImportHeader() {
+function copyPlanetImportHeader() {
   const header = document.getElementById('ppImportHeader').textContent.replaceAll(',', '\t');
-  const copied = () => toast('Spreadsheet header copied', 'success');
+  return copyPlanetText(header, 'Spreadsheet header copied');
+}
+
+async function copyPlanetText(text, message) {
   try {
-    await navigator.clipboard.writeText(header);
-    copied();
+    await navigator.clipboard.writeText(text);
   } catch {
-    execCopy(header, copied);
+    if (!execCopy(text)) {
+      toast('Could not copy. Check your browser’s clipboard permissions.', 'error');
+      return;
+    }
   }
+  toast(message, 'success');
 }
 
 function closePlanetImport() {

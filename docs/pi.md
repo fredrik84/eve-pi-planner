@@ -155,6 +155,13 @@ instead of advising the player to raise Max jumps. Single-system J-space recomme
 trivially local. Imports canonicalise known system names case-insensitively from `system_geo`, and
 a J###### name absent from that table is skipped with a row-level error, so a typo cannot create a
 duplicate/unknown shared Planet DB location or crash the rest of the paste.
+**Sharing Planet DB results.** With **Copy current view** enabled in Admin → Features → Planet DB,
+enter full constellation names separated by commas to match any of them exactly, ignoring case.
+Without commas the usual keyword search applies. Sort the table and click **Copy current view**
+to paste all matching rows into a spreadsheet, including those below the first 200. The copy
+uses the displayed columns, leaves missing densities blank and keeps ⚡ measured yields in the
+same cells as the submitted values.
+
 **Planet DB import is simplified by these:** Constellation and Type columns are now
 optional — `import_planets` fills constellation from `system_geo` by system name, and
 infers planet type from positive P0 readings (matched against `PLANET_P0_MAP`,

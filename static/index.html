@@ -558,11 +558,16 @@
               <button class="pp-add-btn pp-clear-btn pp-admin-only" onclick="clearPlanets()">Clear all</button>
             </div>
             <div class="pp-planet-search-row">
-              <input id="planetSearch" class="pp-planet-search" autocomplete="off"
+              <input id="planetSearch" class="pp-planet-search" autocomplete="off" aria-label="Filter planets"
+                     aria-describedby="planetSearchHint"
                      placeholder="Filter by system, planet type, constellation or region…"
                      oninput="filterPlanetsDebounced()">
               <span id="planetSearchCount" class="pp-card-hint"></span>
+              <button id="planetCopyView" class="pp-add-btn" type="button" hidden disabled
+                      title="Copy all matching planets, including rows below the fold, for a spreadsheet"
+                      onclick="copyPlanetView()">Copy current view</button>
             </div>
+            <div id="planetSearchHint" hidden>For multiple constellations, separate their full names with commas.</div>
             <div id="planetDbContent">
               <div class="pp-empty">No planets in database. Import your remote-sensing data to get started.</div>
             </div>

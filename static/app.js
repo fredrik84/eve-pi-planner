@@ -12,9 +12,11 @@ function execCopy(text, cb) {
   ta.style.cssText = 'position:fixed;opacity:0';
   document.body.appendChild(ta);
   ta.select();
-  try { document.execCommand('copy'); } catch (_) {}
+  let copied = false;
+  try { copied = document.execCommand('copy'); } catch (_) {}
   document.body.removeChild(ta);
-  if (cb) cb();
+  if (copied && cb) cb();
+  return copied;
 }
 function pct(used, available) {
   if (!available) return '';

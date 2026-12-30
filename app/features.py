@@ -68,6 +68,10 @@ FEATURE_REGISTRY = [
                     "also lets users submit and browse planet data. The tab carries destructive "
                     "controls that are separately admin-gated.",
      "default": False},
+    {"key": "planet_db_copy", "label": "Copy current view", "group": "Planet DB",
+     "description": "Search for multiple constellations by name and copy all matching planets "
+                    "in table order for sharing in a spreadsheet.",
+     "default": False},
     {"key": "planet_submission_reviews", "label": "Planet submission review alerts", "group": "Planet DB",
      "description": "Show a dismissible alert on every page when your Planet DB contribution "
                     "is approved or rejected. Results remain available until acknowledged, "
